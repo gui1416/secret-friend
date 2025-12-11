@@ -1,65 +1,292 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import type React from "react"
+
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Gift, Trash2, Users, Sparkles, Palette } from "lucide-react"
+
+interface Participant {
+  id: string
+  name: string
+}
+
+interface Match {
+  giver: string
+  receiver: string
+}
+
+export default function SecretSantaPage() {
+  const [participants, setParticipants] = useState<Participant[]>([])
+  const [newName, setNewName] = useState("")
+  const [matches, setMatches] = useState<Match[]>([])
+  const [currentView, setCurrentView] = useState<"giver" | null>(null)
+  const [selectedGiver, setSelectedGiver] = useState("")
+  const [colorfulMode, setColorfulMode] = useState(false)
+
+  const addParticipant = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newName.trim() && !participants.find((p) => p.name.toLowerCase() === newName.toLowerCase())) {
+      setParticipants([...participants, { id: crypto.randomUUID(), name: newName.trim() }])
+      setNewName("")
+    }
+  }
+
+  const removeParticipant = (id: string) => {
+    setParticipants(participants.filter((p) => p.id !== id))
+    setMatches([])
+  }
+
+  const shuffleArray = <T,>(array: T[]): T[] => {
+    const shuffled = [...array]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    }
+    return shuffled
+  }
+
+  const performDraw = () => {
+    if (participants.length < 3) {
+      alert("É necessário pelo menos 3 participantes!")
+      return
+    }
+
+    let valid = false
+    let attempts = 0
+    let result: Match[] = []
+
+    while (!valid && attempts < 100) {
+      const givers = [...participants]
+      const receivers = shuffleArray([...participants])
+
+      result = givers.map((giver, index) => ({
+        giver: giver.name,
+        receiver: receivers[index].name,
+      }))
+
+      valid = result.every((match) => match.giver !== match.receiver)
+      attempts++
+    }
+
+    if (valid) {
+      setMatches(result)
+      setCurrentView(null)
+      setSelectedGiver("")
+    } else {
+      alert("Não foi possível realizar o sorteio. Tente novamente!")
+    }
+  }
+
+  const viewMatch = () => {
+    if (selectedGiver) {
+      setCurrentView("giver")
+    }
+  }
+
+  const resetDraw = () => {
+    setMatches([])
+    setCurrentView(null)
+    setSelectedGiver("")
+  }
+
+  const currentMatch = matches.find((m) => m.giver === selectedGiver)
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div
+      className={`min-h-screen p-4 md:p-8 ${colorfulMode ? "bg-gradient-to-br from-festive-cream via-festive-pink to-festive-cream" : "bg-background"}`}
+    >
+      <div className="fixed top-4 right-4 z-10">
+        <Button
+          onClick={() => setColorfulMode(!colorfulMode)}
+          variant="outline"
+          size="icon"
+          className={`shadow-lg ${colorfulMode ? "bg-card/95 backdrop-blur border-festive-green/30 hover:bg-card" : "bg-card hover:bg-accent"}`}
+        >
+          <Palette className="w-5 h-5" />
+        </Button>
+      </div>
+
+      <div className="container mx-auto max-w-4xl">
+        <div className="text-center mb-8 md:mb-12">
+          <div className="flex justify-center items-center gap-3 mb-4">
+            <Gift
+              className={`w-12 h-12 md:w-16 md:h-16 animate-bounce ${colorfulMode ? "text-festive-green" : "text-foreground"}`}
+            />
+            <h1
+              className={`text-4xl md:text-6xl font-bold font-serif text-balance ${colorfulMode ? "text-festive-green" : "text-foreground"}`}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              Amigo Secreto
+            </h1>
+            <Sparkles
+              className={`w-12 h-12 md:w-16 md:h-16 animate-pulse ${colorfulMode ? "text-festive-coral" : "text-foreground"}`}
+            />
+          </div>
+          <p className="text-lg md:text-xl text-foreground/80 text-pretty">
+            Organize seu sorteio de forma simples e divertida!
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        {matches.length === 0 ? (
+          <div className="space-y-6">
+            <Card
+              className={`shadow-lg bg-card/95 backdrop-blur ${colorfulMode ? "border-2 border-festive-green/20" : "border"}`}
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <Users className={`w-6 h-6 ${colorfulMode ? "text-festive-green" : "text-foreground"}`} />
+                  Participantes
+                </CardTitle>
+                <CardDescription>Adicione os nomes das pessoas que vão participar do sorteio</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <form onSubmit={addParticipant} className="flex gap-2">
+                  <Input
+                    type="text"
+                    placeholder="Nome do participante"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    className={colorfulMode ? "flex-1 border-festive-green/30 focus:border-festive-green" : "flex-1"}
+                  />
+                  <Button
+                    type="submit"
+                    className={colorfulMode ? "bg-festive-green hover:bg-festive-green/90 text-white" : ""}
+                  >
+                    Adicionar
+                  </Button>
+                </form>
+
+                {participants.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      {participants.length} participante{participants.length !== 1 ? "s" : ""} adicionado
+                      {participants.length !== 1 ? "s" : ""}
+                    </p>
+                    <div className="grid gap-2">
+                      {participants.map((participant) => (
+                        <div
+                          key={participant.id}
+                          className={`flex items-center justify-between p-3 rounded-lg ${colorfulMode ? "bg-festive-cream/50 border border-festive-green/20" : "bg-accent/50 border"}`}
+                        >
+                          <span className="font-medium text-foreground">{participant.name}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeParticipant(participant.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {participants.length >= 3 && (
+                  <Button
+                    onClick={performDraw}
+                    className={`w-full text-lg py-6 ${colorfulMode ? "bg-festive-coral hover:bg-festive-coral/90 text-white" : ""}`}
+                  >
+                    <Gift className="w-5 h-5 mr-2" />
+                    Realizar Sorteio
+                  </Button>
+                )}
+
+                {participants.length > 0 && participants.length < 3 && (
+                  <p className="text-sm text-center text-muted-foreground">
+                    Adicione pelo menos {3 - participants.length} participante{3 - participants.length !== 1 ? "s" : ""}{" "}
+                    para realizar o sorteio
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <Card
+              className={`shadow-lg bg-card/95 backdrop-blur ${colorfulMode ? "border-2 border-festive-green/20" : "border"}`}
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-2xl text-center justify-center">
+                  <Sparkles className={`w-6 h-6 ${colorfulMode ? "text-festive-coral" : "text-foreground"}`} />
+                  Sorteio Realizado!
+                </CardTitle>
+                <CardDescription className="text-center">
+                  Cada participante deve selecionar seu nome e ver quem tirou
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {currentView === null ? (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-foreground">Selecione seu nome:</label>
+                      <select
+                        value={selectedGiver}
+                        onChange={(e) => setSelectedGiver(e.target.value)}
+                        className={`w-full p-3 rounded-lg border bg-background focus:outline-none focus:ring-2 ${colorfulMode ? "border-festive-green/30 focus:border-festive-green focus:ring-festive-green/20" : "border-input focus:border-ring focus:ring-ring/20"}`}
+                      >
+                        <option value="">Escolha seu nome...</option>
+                        {matches.map((match) => (
+                          <option key={match.giver} value={match.giver}>
+                            {match.giver}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <Button
+                      onClick={viewMatch}
+                      disabled={!selectedGiver}
+                      className={`w-full text-lg py-6 ${colorfulMode ? "bg-festive-green hover:bg-festive-green/90 text-white" : ""}`}
+                    >
+                      <Gift className="w-5 h-5 mr-2" />
+                      Ver Meu Amigo Secreto
+                    </Button>
+
+                    <Button
+                      onClick={resetDraw}
+                      variant="outline"
+                      className={`w-full ${colorfulMode ? "border-festive-coral text-festive-coral hover:bg-festive-coral/10 bg-transparent" : ""}`}
+                    >
+                      Fazer Novo Sorteio
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-center p-8 space-y-4">
+                      <Gift
+                        className={`w-16 h-16 mx-auto animate-bounce ${colorfulMode ? "text-festive-coral" : "text-foreground"}`}
+                      />
+                      <div>
+                        <p className="text-lg text-muted-foreground mb-2">Você tirou:</p>
+                        <p
+                          className={`text-4xl font-bold font-serif ${colorfulMode ? "text-festive-green" : "text-foreground"}`}
+                        >
+                          {currentMatch?.receiver}
+                        </p>
+                      </div>
+                      <p className="text-sm text-muted-foreground italic">Não conte para ninguém! 🤫</p>
+                    </div>
+
+                    <Button
+                      onClick={() => {
+                        setCurrentView(null)
+                        setSelectedGiver("")
+                      }}
+                      className={`w-full ${colorfulMode ? "bg-festive-green hover:bg-festive-green/90 text-white" : ""}`}
+                    >
+                      Voltar
+                    </Button>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
     </div>
-  );
+  )
 }
